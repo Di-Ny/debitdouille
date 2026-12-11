@@ -5,13 +5,13 @@
 class AppVersion {
   // Version sémantique de l'application
   static const String major = '2';
-  static const String minor = '0';
-  static const String patch = '2';
+  static const String minor = '1';
+  static const String patch = '1';
 
   // Numéro de build (format: YYYYMMDDHHmm)
   // À mettre à jour manuellement avant chaque compilation importante
   // ou automatiquement via un script de build
-  static const String buildNumber = '202606051000'; // 05/06/2026 10:00
+  static const String buildNumber = '202612111500'; // 11/12/2026 15:00
 
   // Version complète
   static String get version => '$major.$minor.$patch';
