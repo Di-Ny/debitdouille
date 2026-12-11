@@ -1,5 +1,5 @@
 # Plateforme iOS minimale (flutter_blue_plus / Flutter récent).
-platform :ios, '13.0'
+platform :ios, '15.0'
 
 # CocoaPods analytics : désactivé pour ne pas ralentir les builds Flutter.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -42,7 +42,7 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
 
       # permission_handler : ne compiler AUCUNE permission iOS.
       # L'app n'utilise sur iOS que le Bluetooth (géré par flutter_blue_plus via
