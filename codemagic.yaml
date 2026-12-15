@@ -27,7 +27,7 @@ workflows:
       app_store_connect: FURGO_ASC
     environment:
       flutter: 3.35.2
-      xcode: latest
+      xcode: 26.6               # 26.x : le SDK iOS 27 (Xcode 27) exige les scènes UIScene, sinon plantage au lancement
       cocoapods: default
       groups:
         - debitdouille_ios     # contient CERTIFICATE_PRIVATE_KEY (clé du certificat, persistée)
@@ -104,7 +104,7 @@ workflows:
     working_directory: App/flutter/debitdouille
     environment:
       flutter: 3.35.2
-      xcode: latest
+      xcode: 26.6               # 26.x : le SDK iOS 27 (Xcode 27) exige les scènes UIScene, sinon plantage au lancement
       cocoapods: default
     scripts:
       - name: Flutter pub get
