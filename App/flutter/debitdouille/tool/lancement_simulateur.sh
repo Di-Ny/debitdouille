@@ -26,7 +26,9 @@ xcrun simctl install "$UDID" "$APP"
 LANCE=$(xcrun simctl launch "$UDID" "$BID"); echo "$LANCE"
 PID=${LANCE##*: }
 sleep 30
-xcrun simctl io "$UDID" screenshot "$SORTIE/ecran.png" || true
+# Le simulateur iOS 27 expose deux écrans : sans --display, la capture échoue.
+xcrun simctl io "$UDID" screenshot --display=1 "$SORTIE/ecran.png" 2>/dev/null \
+  || xcrun simctl io "$UDID" screenshot "$SORTIE/ecran.png" || true
 xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Runner"' > "$SORTIE/journal.txt" 2>&1 || true
 cp ~/Library/Logs/DiagnosticReports/Runner*.ips "$SORTIE/" 2>/dev/null || true
 if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
