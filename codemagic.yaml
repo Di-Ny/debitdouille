@@ -95,9 +95,10 @@ workflows:
   # ---------------------------------------------------------------------------
   # Test de lancement avec Xcode 27 (SDK iOS 27) dans le simulateur iOS.
   # Sans signature ni envoi à Apple : l'app est construite pour le simulateur,
-  # lancée, puis on vérifie qu'elle tourne encore 30 s plus tard. Artefacts :
-  # capture d'écran, journal système de l'app, rapport de plantage éventuel.
-  # Le SDK iOS 27 exige le cycle de vie UIScene : sans lui, l'app plante ici.
+  # lancée, puis on vérifie qu'elle tourne encore 30 s plus tard
+  # (tool/lancement_simulateur.sh). Témoin : la même app sans manifeste de
+  # scène doit planter, sinon le simulateur ne reproduit pas le refus d'Apple.
+  # Artefacts : captures d'écran, journaux de l'app, rapports de plantage.
   # ---------------------------------------------------------------------------
   ios-lancement-xcode27:
     name: iOS – Lancement simulateur Xcode 27 (Pulvérisateur)
@@ -117,38 +118,28 @@ workflows:
           cd ios && rm -f Podfile.lock && pod install --repo-update && cd ..
       - name: Build simulateur (debug)
         script: flutter build ios --simulator --debug --no-tree-shake-icons
-      - name: Lancement dans le simulateur iOS le plus récent
+      - name: Lancement de l'app (doit tourner)
+        script: bash tool/lancement_simulateur.sh lancement/app
+      - name: Témoin sans UIScene (doit planter)
         script: |
-          mkdir -p lancement
-          APP=build/ios/iphonesimulator/Runner.app
-          BID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, re, sys
-          d = json.load(sys.stdin)["devices"]
-          ios = [(tuple(int(x) for x in re.findall(r"iOS-(\d+)-(\d+)", k)[0]), k) for k in d if "iOS" in k and d[k]]
-          k = max(ios)[1]
-          print("Runtime :", k, file=sys.stderr)
-          print([x for x in d[k] if x["name"].startswith("iPhone")][0]["udid"])')
-          echo "Simulateur $UDID, app $BID"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
-          LANCE=$(xcrun simctl launch "$UDID" "$BID"); echo "$LANCE"
-          PID=${LANCE##*: }
-          sleep 30
-          xcrun simctl io "$UDID" screenshot lancement/ecran.png || true
-          xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'process == "Runner"' > lancement/journal.txt 2>&1 || true
-          cp ~/Library/Logs/DiagnosticReports/Runner*.ips lancement/ 2>/dev/null || true
-          if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
-            echo "RÉSULTAT : l'app tourne toujours après 30 s"
-          else
-            echo "RÉSULTAT : PLANTAGE au lancement"
-            grep -iE "scene|terminat|assert|exception" lancement/journal.txt | tail -30
+          # Méthode de la doc Flutter pour couper UIScene : préfixer la clé du
+          # manifeste de scène par « _ ». Si l'app tourne quand même, le
+          # simulateur ne reproduit pas le refus d'Apple : le test ne vaut rien.
+          set -e
+          flutter config --no-enable-uiscene-migration
+          sed -i '' 's/<key>UIApplicationSceneManifest</<key>_UIApplicationSceneManifest</' ios/Runner/Info.plist
+          grep -q "_UIApplicationSceneManifest" ios/Runner/Info.plist
+          flutter build ios --simulator --debug --no-tree-shake-icons
+          git checkout -- ios/Runner/Info.plist
+          if bash tool/lancement_simulateur.sh lancement/temoin; then
+            echo "TÉMOIN NON VALABLE : sans UIScene, l'app tourne dans le simulateur"
             exit 1
           fi
+          echo "TÉMOIN VALABLE : sans UIScene, l'app plante au lancement"
     artifacts:
       # Chemin relatif au working_directory (App/flutter/debitdouille).
-      - lancement/*
+      - lancement/app/*
+      - lancement/temoin/*
 
   # ---------------------------------------------------------------------------
   # Captures d'écran App Store (simulateur iPhone Pro Max, 6,9")
